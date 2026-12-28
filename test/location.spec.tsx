@@ -125,6 +125,25 @@ describe('usePath', () => {
     const path = usePath()
     return <span data-testid="path">{path}</span>
   }
+  test.each([
+    ['/apple', '/app', 'no match'],
+    ['/a+b/x', '/a+b', '/x'],
+    ['/c++/x', '/c++', '/x'],
+    ['/APP', '/app', '/'],
+    ['/APP/x', '/app/', '/x'],
+    ['/x', '/', '/x'],
+    ['/files/50%', '', '/files/50%'],
+    ['/files/%E0%A4', '/files', '/%E0%A4'],
+    ['/files/a%20b', '/files', '/a b'],
+  ])('formats %s relative to "%s"', (url, basePath, expected) => {
+    function Path() {
+      return <span data-testid="path">{usePath(basePath) ?? 'no match'}</span>
+    }
+    window.history.replaceState(null, '', url)
+    const { getByTestId } = render(<Path />)
+    expect(getByTestId('path').textContent).toBe(expected)
+  })
+
   test('returns original path', async () => {
     act(() => navigate('/'))
     const { getByTestId } = render(<Route />)
