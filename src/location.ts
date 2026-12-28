@@ -186,9 +186,22 @@ function getRavigerHistory(): RavigerHistory {
  */
 export function getFormattedPath(basePath: string): string | null {
   const path = getCurrentPath()
-  const baseMissing = basePath && !isPathInBase(basePath, path)
-  if (path === null || baseMissing) return null
-  return decodeURIComponent(!basePath ? path : path.replace(basePathMatcher(basePath), '') || '/')
+  if (path === null) return null
+
+  const base = basePath.replace(/\/+$/, '')
+  if (base) {
+    const prefix = path.slice(0, base.length)
+    if (prefix.toLowerCase() !== base.toLowerCase()) return null
+    if (path.length > base.length && path[base.length] !== '/') return null
+  }
+
+  const relativePath = path.slice(base.length) || '/'
+  try {
+    return decodeURIComponent(relativePath)
+  } catch {
+    // Browsers allow a bare % or incomplete escape in location.pathname.
+    return relativePath
+  }
 }
 
 function getFormattedLocation(
@@ -213,12 +226,4 @@ function getFormattedLocation(
 
 function isPredicateActive(predicate: boolean | (() => boolean)): boolean {
   return isFunction(predicate) ? predicate() : predicate
-}
-
-function basePathMatcher(basePath: string): RegExp {
-  return new RegExp('^' + basePath, 'i')
-}
-
-function isPathInBase(basePath: string, path: string): boolean {
-  return !!(basePath && path && path.toLowerCase().startsWith(basePath.toLowerCase()))
 }
